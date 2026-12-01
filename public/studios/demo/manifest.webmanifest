@@ -1,0 +1,17 @@
+{
+  "name": "NORTHLINE DETAILING",
+  "short_name": "NORTHLINE",
+  "start_url": "/s/demo/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080b11",
+  "theme_color": "#080b11",
+  "icons": [
+    {
+      "src": "/studios/demo/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
