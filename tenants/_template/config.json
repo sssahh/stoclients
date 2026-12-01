@@ -1,0 +1,97 @@
+{
+  "name": "НАЗВАНИЕ СТУДИИ",
+  "slug": "new-studio",
+  "tagline": "Детейлинг без компромиссов",
+  "description": "Описание студии и её услуг.",
+  "address": "",
+  "phone": "",
+  "timezone": "Europe/Berlin",
+  "currency": "EUR",
+  "cancellationNoticeHours": 24,
+  "heroImage": "",
+  "workPhotos": [],
+  "infoCards": [
+    {
+      "title": "Опытные мастера",
+      "body": "Детальная работа с каждым автомобилем."
+    },
+    {
+      "title": "Премиальные материалы",
+      "body": "Подбираем составы под задачу."
+    },
+    {
+      "title": "Прозрачная запись",
+      "body": "Стоимость и длительность известны заранее."
+    }
+  ],
+  "hours": [
+    {
+      "weekday": 0,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": true
+    },
+    {
+      "weekday": 1,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 2,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 3,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 4,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 5,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 6,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    }
+  ],
+  "services": [
+    {
+      "slug": "wash",
+      "name": "Комплексная мойка",
+      "price": 65,
+      "duration_minutes": 90,
+      "prep_minutes": 15,
+      "description": "Деликатная мойка кузова и уборка салона.",
+      "active": true
+    },
+    {
+      "slug": "polish",
+      "name": "Полировка кузова",
+      "price": 280,
+      "duration_minutes": 360,
+      "prep_minutes": 30,
+      "description": "Восстановление блеска кузова.",
+      "active": true
+    }
+  ],
+  "bays": [
+    {
+      "name": "Бокс 1",
+      "active": true
+    }
+  ]
+}
