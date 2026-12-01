@@ -3,7 +3,7 @@
 insert into public.tenant_members (tenant_id, user_id, role)
 select t.id, u.id, 'owner'
 from public.tenants t
-join auth.users u on lower(u.email) = lower('owner@example.com')
+join auth.users u on lower(u.email) = lower('boribulka@yandex.ru')
 where t.slug = 'demo'
 on conflict (tenant_id, user_id) do nothing;
 
@@ -13,4 +13,4 @@ from public.tenant_members m
 join public.tenants t on t.id = m.tenant_id
 join auth.users u on u.id = m.user_id
 where t.slug = 'demo'
-  and lower(u.email) = lower('owner@example.com');
+  and lower(u.email) = lower('boribulka@yandex.ru');
