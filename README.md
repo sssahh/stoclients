@@ -1,20 +1,40 @@
 # STOCLIENTS
-Multi-tenant booking app baseline for detailing studios.
 
-## Local run
+Multi-tenant booking app for auto-service and detailing studios.
+
+## Local development
+
 ```bash
 corepack enable
 pnpm install
 cp .env.example .env.local
 pnpm dev
 ```
-Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Never expose a service-role key or OpenAI key in VITE_ variables.
 
-## Backend
-Supabase project: lavetbgcwgswvlyyaqxx. Edge Functions: get-availability, create-booking, cancel-booking. Tenant data is separated by tenant_id and database policies.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the browser app. Keep `SUPABASE_SERVICE_ROLE_KEY` only in a local private `.env.local` file for the tenant publishing script. Never use a `VITE_` prefix for privileged keys.
 
-## Vercel
-Project name: stoclients. Framework: Vite; install command: pnpm install; build command: pnpm build; output directory: dist. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as environment variables.
+## Tenant workflow
 
-## Current milestone
-The public studio page, service list, availability lookup, and booking submission are included. Owner dashboard, assistant, payments/refunds, reminders, studio settings/photo editor, and full browser/mobile E2E validation are not yet complete. Do not use demo fallback mode for real customer bookings.
+- `pnpm tenant:create <slug> "Studio name"` — create `tenants/<slug>/config.json` from the template.
+- Edit the studio config and add its image files to that tenant folder.
+- `pnpm tenant:validate <slug>` — validate required settings.
+- `pnpm tenant:publish <slug>` — sync the config, services, boxes and opening hours to Supabase.
+- `pnpm tenant:check-link https://your-domain/s/<slug>/` — verify the public URL responds.
+
+New studios use `/s/<slug>/`. The current sample tenant is `demo`.
+
+## Owner access
+
+The owner dashboard is available at `/admin/<slug>`. Owner accounts are created in Supabase Auth and then linked to a tenant through `public.tenant_members`. Never grant tenant membership based only on client-supplied metadata.
+
+## Included workflows
+
+Public booking, availability lookup, booking cancellation endpoint, owner dashboard, booking status management, rescheduling, manual booking, services, bay management, opening hours, studio settings, photo uploads, payments and refunds. AI assistant is intentionally excluded.
+
+## Deployment
+
+Vercel: install `pnpm install`, build `pnpm build`, output `dist`. Set only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel client build environment.
+
+## Security notes
+
+RLS is enabled on public tenant tables. Booking writes go through Edge Functions. Database exclusion constraint prevents overlapping active bookings per bay, and idempotency keys prevent duplicate submissions. Studio media uses a public-read bucket with authenticated tenant-scoped upload/update/delete policies.
