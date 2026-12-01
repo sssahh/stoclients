@@ -1,0 +1,122 @@
+{
+  "name": "NORTHLINE DETAILING",
+  "slug": "demo",
+  "tagline": "Детейлинг без компромиссов",
+  "description": "Профессиональный уход за автомобилем. Точная работа, качественные материалы и внимание к деталям.",
+  "address": "Mannerheimintie 10, Helsinki, Finland",
+  "phone": "+358 40 123 4567",
+  "timezone": "Europe/Helsinki",
+  "currency": "EUR",
+  "cancellationNoticeHours": 24,
+  "heroImage": "https://images.unsplash.com/photo-1607860108855-64acf2078ed9?auto=format&fit=crop&w=1800&q=85",
+  "workPhotos": [
+    {
+      "id": "w1",
+      "src": "https://images.unsplash.com/photo-1607860108855-64acf2078ed9?auto=format&fit=crop&w=900&q=80",
+      "caption": "Детейлинг кузова"
+    },
+    {
+      "id": "w2",
+      "src": "https://images.unsplash.com/photo-1600705722908-bab5b7f4c2b1?auto=format&fit=crop&w=900&q=80",
+      "caption": "Уход за интерьером"
+    },
+    {
+      "id": "w3",
+      "src": "https://images.unsplash.com/photo-1613214150384-2f4c4a4b0d5f?auto=format&fit=crop&w=900&q=80",
+      "caption": "Защитное покрытие"
+    }
+  ],
+  "infoCards": [
+    {
+      "title": "Опытные мастера",
+      "body": "Детальная работа с каждым автомобилем."
+    },
+    {
+      "title": "Премиальные материалы",
+      "body": "Подбираем составы под задачу и покрытие."
+    },
+    {
+      "title": "Прозрачная запись",
+      "body": "Стоимость и длительность известны заранее."
+    }
+  ],
+  "hours": [
+    {
+      "weekday": 0,
+      "open": "10:00",
+      "close": "17:00",
+      "closed": false
+    },
+    {
+      "weekday": 1,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 2,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 3,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 4,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 5,
+      "open": "09:00",
+      "close": "18:00",
+      "closed": false
+    },
+    {
+      "weekday": 6,
+      "open": "09:00",
+      "close": "16:00",
+      "closed": false
+    }
+  ],
+  "services": [
+    {
+      "slug": "wash",
+      "name": "Комплексная мойка",
+      "price": 65,
+      "duration_minutes": 90,
+      "prep_minutes": 15,
+      "description": "Деликатная мойка кузова и уборка салона.",
+      "active": true
+    },
+    {
+      "slug": "polish",
+      "name": "Полировка кузова",
+      "price": 280,
+      "duration_minutes": 360,
+      "prep_minutes": 30,
+      "description": "Восстановление блеска и удаление мелких дефектов.",
+      "active": true
+    },
+    {
+      "slug": "ceramic",
+      "name": "Керамическое покрытие",
+      "price": 490,
+      "duration_minutes": 600,
+      "prep_minutes": 45,
+      "description": "Подготовка и нанесение защитного состава.",
+      "active": true
+    }
+  ],
+  "bays": [
+    {
+      "name": "Бокс 1",
+      "active": true
+    }
+  ]
+}
