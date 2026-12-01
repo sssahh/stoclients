@@ -27,7 +27,7 @@ New studios use `/s/<slug>/`. The current sample tenant is `demo`.
 
 ## Owner access
 
-The owner dashboard is available at `/admin/<slug>`. Owner accounts are created in Supabase Auth and then linked to a tenant through `public.tenant_members`. Never grant tenant membership based only on client-supplied metadata.
+The owner dashboard is available at `/admin/<slug>`. Create the owner account in Supabase Authentication → Users, then run `supabase/link-owner.sql` in the SQL Editor after replacing the placeholder email. The account must be linked through `public.tenant_members`; never grant tenant membership based only on client-supplied metadata.
 
 ## Included workflows
 
