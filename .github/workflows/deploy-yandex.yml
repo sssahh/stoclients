@@ -1,0 +1,61 @@
+name: Deploy STOCLIENTS to Yandex Object Storage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build application
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: pnpm build
+
+      - name: Install AWS CLI
+        run: python -m pip install --user awscli
+
+      - name: Upload website to Yandex Object Storage
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.YC_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.YC_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ru-central1
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          aws s3 sync dist/ s3://stoclients-web \
+            --endpoint-url=https://storage.yandexcloud.net \
+            --delete
+          aws s3 cp dist/index.html s3://stoclients-web/index.html \
+            --endpoint-url=https://storage.yandexcloud.net \
+            --cache-control "no-cache, no-store, must-revalidate"
+          if [ -f dist/sw.js ]; then
+            aws s3 cp dist/sw.js s3://stoclients-web/sw.js \
+              --endpoint-url=https://storage.yandexcloud.net \
+              --cache-control "no-cache, no-store, must-revalidate"
+          fi
+          if [ -f dist/manifest.webmanifest ]; then
+            aws s3 cp dist/manifest.webmanifest s3://stoclients-web/manifest.webmanifest \
+              --endpoint-url=https://storage.yandexcloud.net \
+              --cache-control "no-cache, no-store, must-revalidate"
+          fi
