@@ -33,7 +33,7 @@ useEffect(() => {
  const appName = String(studio.data.name || cfg.name || 'STOCLIENTS').trim().slice(0, 60) || 'STOCLIENTS';
  const shortName = appName.length > 18 ? appName.slice(0, 18) : appName;
  const appUrl = window.location.origin + '/s/' + encodeURIComponent(slug) + '/';
- const icon = typeof cfg.logo === 'string' && /^https?:\\/\\//i.test(cfg.logo) ? cfg.logo : window.location.origin + '/icon.svg';
+ const icon = typeof cfg.logo === 'string' && /^https?:\/\//i.test(cfg.logo) ? cfg.logo : window.location.origin + '/icon.svg';
  const manifest = {
   id: appUrl,
   start_url: appUrl,
