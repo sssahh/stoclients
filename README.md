@@ -18,6 +18,12 @@ The existing working installation uses the directory names `~/stoclients-web-tes
 
 The VM uses the self-hosted database, Edge Functions, Nginx HTTPS proxy, and Vite frontend. Only publish changes after the corresponding schema and Edge Functions have been updated and their installation checks pass. The scripts under `deploy/yandex-vm/` target this existing layout; they are not generic production provisioning scripts.
 
+## Public Yandex Object Storage frontend
+
+The existing `stoclients-web` bucket can serve the public frontend at https://stoclients-web.website.yandexcloud.net. The browser connects only to the current Yandex VM API at `https://153.51.190.14`; the bucket holds static application files, not private records. The VM's existing frontend remains available as a fallback.
+
+In the bucket's website settings, use `index.html` for both the index and error document (direct SPA routes may return HTTP 404 with the app HTML). Keep public read access for website objects, not public write access. In GitHub Actions repository secrets, set `STOCLIENTS_VM_ANON_KEY` to the VM's `ANON_KEY` (never use `SERVICE_ROLE_KEY`). Existing scoped `YC_ACCESS_KEY_ID` and `YC_SECRET_ACCESS_KEY` are used for static website uploads. The workflow pins the API URL and verifies its TLS and CORS before uploading anything. Run the workflow manually on main first; enable automatic future uploads only after checking the public site by setting the repository variable `STOCLIENTS_OBJECT_STORAGE_AUTO_DEPLOY` to `true`. Old files are not deleted during sync. Sign in again on the new origin; the session does not migrate from the IP address.
+
 ## Studio workflow
 
 1. Sign into the superadmin dashboard using an existing authorized administrator account.

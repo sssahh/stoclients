@@ -142,7 +142,7 @@ function LegalEditor({slug}:{slug?:string}){
  {notice&&<p className="notice">{notice}</p>}
  </section>
 }
-const safeMedia=(value:unknown)=>{if(typeof value!=='string'||!value)return '';try{const u=new URL(value,location.origin);return u.origin===location.origin&&(u.pathname.startsWith('/storage/v1/object/public/studio-media/')||u.pathname==='/icon.svg')?u.href:''}catch{return ''}};
+const safeMedia=(value:unknown)=>{if(typeof value!=='string'||!value)return '';try{const u=new URL(value,location.origin),apiOrigin=new URL(url||location.origin).origin;if(u.username||u.password)return '';if(u.origin===location.origin&&u.pathname==='/icon.svg')return u.href;if((u.origin===location.origin||u.origin===apiOrigin)&&u.pathname.startsWith('/storage/v1/object/public/studio-media/'))return new URL(u.pathname+u.search,apiOrigin).href;return ''}catch{return ''}};
 
 function PublicStudio(){const slug=location.pathname.split('/')[2]||'demo';const[serviceIds,setServiceIds]=useState<string[]>([]);const[date,setDate]=useState(addDays(localDate(),1));const[time,setTime]=useState('');const[form,setForm]=useState({name:'',phone:'',vehicle:''});const[msg,setMsg]=useState('');const[done,setDone]=useState(false);const[receipt,setReceipt]=useState<any>(null);const[submitting,setSubmitting]=useState(false);const idempotency=useRef({fingerprint:'',key:''});const legalQuery=usePublicLegal(slug);const[consentVersion,setConsentVersion]=useState('');const legalReady=!!legalQuery.data?.ready;const currentLegal=legalQuery.data?.studio;
 useEffect(()=>{const theme=document.querySelector('meta[name="theme-color"]');theme?.setAttribute('content','#080b11')},[slug]);
