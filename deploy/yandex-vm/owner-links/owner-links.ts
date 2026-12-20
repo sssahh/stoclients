@@ -15,7 +15,7 @@ const purposes = ["invite", "password", "email"];
 const isPurpose = (x: unknown) => typeof x === "string" && purposes.includes(x);
 const normalEmail = (x: unknown) => typeof x === "string" ? x.trim().toLowerCase() : "";
 const emailOK = (x: string) => x.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
-const passwordOK = (x: unknown): x is string => typeof x === "string" && x.length >= 12 && new TextEncoder().encode(x).length <= 72;
+const passwordOK = (x: unknown): x is string => typeof x === "string" && x.length >= 8 && new TextEncoder().encode(x).length <= 72;
 const hex = (x: Uint8Array) => Array.from(x, b => b.toString(16).padStart(2, "0")).join("");
 const hash = async (value: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
 const settings = {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
@@ -80,7 +80,7 @@ Deno.serve(async req => {
     let priorSession: string|undefined;
     const existing = body.existing === true;
     if(link.purpose === "invite"){
-      if(!emailOK(email) || (!existing && !passwordOK(password)) || (existing && (typeof password!=="string" || !password || password.length>256))) return reply({error:"Введите корректную почту и пароль. Новый пароль — от 12 символов, максимум 72 байта."},400);
+      if(!emailOK(email) || (!existing && !passwordOK(password)) || (existing && (typeof password!=="string" || !password || password.length>256))) return reply({error:"Введите корректную почту и пароль. Новый пароль — от 8 символов, максимум 72 байта."},400);
       if(existing){
         const login = await freshClient().auth.signInWithPassword({email,password});
         if(login.error || !login.data.user || !login.data.session) return reply({error:"Не удалось войти в существующий аккаунт."},400);
@@ -93,7 +93,7 @@ Deno.serve(async req => {
       if(current.error || !current.data.user?.email) return badLink();
       accountEmail=current.data.user.email;
       if(link.purpose==="password"){
-        if(!passwordOK(password)) return reply({error:"Новый пароль — от 12 символов, максимум 72 байта."},400);
+        if(!passwordOK(password)) return reply({error:"Новый пароль — от 8 символов, максимум 72 байта."},400);
       }else if(link.purpose==="email"){
         if(!emailOK(email) || email===normalEmail(accountEmail) || typeof password!=="string" || !password || password.length>256) return reply({error:"Введите новую почту и текущий пароль."},400);
         const login = await freshClient().auth.signInWithPassword({email:accountEmail,password});

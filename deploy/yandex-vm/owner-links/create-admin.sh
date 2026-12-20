@@ -17,9 +17,9 @@ key=env['SERVICE_ROLE_KEY']
 with open('/dev/tty','r') as tty:
     print('New superadministrator email: ',end='',file=sys.stderr,flush=True)
     email=tty.readline().strip()
-password=getpass.getpass('New password (at least 12 characters): ')
+password=getpass.getpass('New password (at least 8 characters): ')
 again=getpass.getpass('Repeat password: ')
-if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or password!=again or len(password)<12 or len(password.encode())>72:
+if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or password!=again or len(password)<8 or len(password.encode())>72:
     raise SystemExit('Invalid email or password; no account created.')
 req=urllib.request.Request('http://127.0.0.1:8000/auth/v1/admin/users',data=json.dumps({'email':email,'password':password,'email_confirm':True}).encode(),headers={'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'},method='POST')
 try:
