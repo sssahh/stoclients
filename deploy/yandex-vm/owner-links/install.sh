@@ -89,12 +89,23 @@ sudo nginx -t
 sudo cp -a dist/. "$web/"
 sudo systemctl reload nginx
 https(){ curl --connect-to "$ip:443:127.0.0.1:443" -sS --max-time 25 -o /dev/null -w '%{http_code}' "$@"; }
-[[ $(https "https://$ip/s/vm-smoke-test/") == 200 ]]
-[[ $(https "https://$ip/superadmin") == 200 ]]
-[[ $(https "https://$ip/owner-access") == 200 ]]
-[[ $(https "https://$ip/auth/v1/admin/users") == 404 ]]
-[[ $(https -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' --data '{"action":"inspect","token":"invalid"}' "https://$ip/functions/v1/owner-links") == 410 ]]
-[[ $(https -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' --data '{"action":"list"}' "https://$ip/functions/v1/superadmin-studios") =~ ^(401|403)$ ]]
+# Nginx reload is asynchronous; wait briefly for new workers before checking.
+sleep 3
+failed=0
+check_http(){
+  local label="$1" expected="$2" actual
+  shift 2
+  actual=$(https "$@" || true)
+  printf '%-32s HTTP %s (expected %s)\n' "$label" "${actual:-connection error}" "$expected"
+  if [[ ! "$actual" =~ ^($expected)$ ]]; then failed=1; fi
+}
+check_http 'Public studio' 200 "https://$ip/s/vm-smoke-test/"
+check_http 'Superadmin page' 200 "https://$ip/superadmin"
+check_http 'Owner access page' 200 "https://$ip/owner-access"
+check_http 'Auth admin API (blocked)' 404 "https://$ip/auth/v1/admin/users"
+check_http 'Invalid owner link' 410 -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' --data '{"action":"inspect","token":"invalid"}' "https://$ip/functions/v1/owner-links"
+check_http 'Anonymous superadmin (blocked)' '401|403' -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' --data '{"action":"list"}' "https://$ip/functions/v1/superadmin-studios"
+[[ "$failed" == 0 ]]
 trap - ERR
 echo "OWNER LINKS INSTALLED. Anonymous admin access rejected; invalid link rejected."
 echo "Control panel: https://$ip/superadmin"
