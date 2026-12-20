@@ -37,3 +37,25 @@
 .owner-existing-toggle input{width:auto!important;flex:0 0 auto;margin:0}
 .owner-access-enter{display:flex;justify-content:center;text-decoration:none}
 @media(max-width:720px){.owner-link-account .row-actions{width:100%}}
+
+/* Multi-service booking: selection, quote and continuous visit. */
+.service{position:relative}
+.service-selection-mark{position:absolute;right:20px;top:20px;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;color:var(--blue)}
+.service.selected{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.service.selected .service-selection-mark{background:var(--blue);color:var(--studio-on-accent,#07111f);border-color:var(--blue)}
+.multi-service-picker{display:grid;gap:12px;min-width:0}
+.multi-service-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.multi-service-heading span{font-size:12px;color:var(--muted)}
+.multi-service-options{display:grid;gap:8px;max-height:340px;overflow:auto;padding:2px}
+.multi-service-option{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;padding:13px;border:1px solid var(--line);background:var(--studio-surface,#0d121b);color:inherit;border-radius:12px;width:100%}
+.multi-service-option.chosen{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.multi-service-check{width:24px;height:24px;border:1px solid var(--line);border-radius:7px;display:grid;place-items:center;color:var(--blue)}
+.multi-service-option.chosen .multi-service-check{border-color:var(--blue)}
+.multi-service-details{display:grid;gap:4px;overflow-wrap:anywhere}
+.multi-service-details small{color:var(--muted);font-size:12px}
+.multi-service-option strong{font-size:14px;white-space:nowrap}
+.multi-service-total{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--studio-surface,#101620)}
+.multi-service-total>div{display:grid;gap:5px}
+.multi-service-total small{color:var(--muted)}
+.multi-service-total b{font-size:19px}
+@media(max-width:500px){.multi-service-option{grid-template-columns:24px minmax(0,1fr);gap:8px}.multi-service-option strong{grid-column:2}.multi-service-total b{font-size:17px}}
