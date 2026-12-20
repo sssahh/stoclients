@@ -26,3 +26,14 @@
   text-align: center;
   max-width: 100%;
 }
+
+
+/* Owner invitation and account recovery */
+.owner-link-accounts{display:grid;gap:8px;margin-top:12px}
+.owner-link-account{display:grid;gap:7px;min-width:0;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.owner-link-account .row-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.service-admin-list .row-actions{flex-wrap:wrap}
+.owner-existing-toggle{display:flex!important;align-items:center;gap:10px;line-height:1.45}
+.owner-existing-toggle input{width:auto!important;flex:0 0 auto;margin:0}
+.owner-access-enter{display:flex;justify-content:center;text-decoration:none}
+@media(max-width:720px){.owner-link-account .row-actions{width:100%}}
