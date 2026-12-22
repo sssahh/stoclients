@@ -73,3 +73,28 @@
 .legal-check input{width:18px!important;height:18px!important;flex:0 0 18px;margin:2px 0 0!important;accent-color:var(--blue)}
 .legal-booking-consent{display:grid;gap:14px;border:1px solid var(--line);border-radius:12px;padding:14px}
 .brand,.service strong,.hero h1,.stat b,.stats b{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+
+/* Employee permissions */
+.staff-section{display:grid;gap:18px}
+.staff-intro{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.staff-intro h2{margin-bottom:6px}
+.staff-intro p{margin:0;max-width:620px}
+.staff-intro .primary{flex-shrink:0}
+.staff-card{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px}
+.staff-card-main{display:flex;align-items:center;gap:12px;min-width:0}
+.staff-card-main>svg{flex-shrink:0;color:var(--blue)}
+.staff-card-main>div{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.staff-card-main small{display:block;color:var(--muted)}
+.staff-card-main .status{flex-shrink:0}
+.staff-tags{display:flex;flex-wrap:wrap;gap:6px}
+.staff-tags span{font-size:12px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);color:var(--muted)}
+.staff-permissions{display:grid;gap:8px}
+.staff-permission{display:flex!important;align-items:flex-start!important;gap:11px!important;text-transform:none!important;letter-spacing:normal!important;border:1px solid var(--line);padding:11px;border-radius:10px;cursor:pointer}
+.staff-permission input[type=checkbox]{width:17px!important;height:17px!important;flex-shrink:0;margin-top:3px}
+.staff-permission span{display:grid;gap:5px;line-height:1.35;color:inherit}
+.staff-permission b{font-size:14px;color:var(--studio-text,#f0f4f9)}
+.staff-permission small{font-size:12px;text-transform:none;color:var(--muted)}
+.staff-modal{max-height:90vh;overflow-y:auto}
+.staff-link-result h2{display:flex;align-items:center;gap:6px}
+.staff-link-result input{min-width:0}
+@media(max-width:680px){.staff-intro{align-items:stretch;flex-direction:column}.staff-card-main{flex-wrap:wrap}.staff-card-main>div{flex:1}.staff-card .row-actions{flex-wrap:wrap}}
