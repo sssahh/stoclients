@@ -5,7 +5,7 @@ const serviceSlug=z.string().regex(/^[a-z0-9-]{1,60}$/);
 const selection={serviceId:serviceSlug.optional(),serviceIds:z.array(serviceSlug).min(1).max(20).optional()};
 const validSelection=(v:{serviceId?:string;serviceIds?:string[]})=>((v.serviceId!==undefined)!==(v.serviceIds!==undefined))&&(!v.serviceIds||new Set(v.serviceIds).size===v.serviceIds.length);
 const selectedSlugs=(v:{serviceId?:string;serviceIds?:string[]})=>[...(v.serviceIds||[v.serviceId!])].sort();
-type ServiceItem={id:string;slug:string;name:string;price:number;price_mode:"fixed"|"from";duration_minutes:number};
+type ServiceItem={id:string;slug:string;name:string;price:number;price_mode:"fixed"|"from"|"agreement";duration_minutes:number};
 function summarize(rows:any[],slugs:string[]){
   if(rows.length!==slugs.length)return null;
   const items:ServiceItem[]=[];
@@ -14,13 +14,13 @@ function summarize(rows:any[],slugs:string[]){
     const row=rows.find(r=>r.slug===slug);
     if(!row)return null;
     const minutes=Number(row.duration_minutes),price=Number(row.price);
-    if(!Number.isSafeInteger(minutes)||minutes<=0||!Number.isFinite(price)||price<0)return null;
+    if(!Number.isSafeInteger(minutes)||minutes<=0||!Number.isFinite(price)||price<0||(row.price_mode==="agreement"&&price!==0))return null;
     duration+=minutes;cents+=Math.round(price*100);
-    items.push({id:row.id,slug,name:row.name,price:Math.round(price*100)/100,price_mode:row.price_mode==="from"?"from":"fixed",duration_minutes:minutes});
+    items.push({id:row.id,slug,name:row.name,price:Math.round(price*100)/100,price_mode:row.price_mode==="agreement"?"agreement":row.price_mode==="from"?"from":"fixed",duration_minutes:minutes});
   }
   // numeric(10,2) and reasonable JavaScript Date limits; preserve multi-day detailing jobs.
   if(!Number.isSafeInteger(duration)||duration>525600||!Number.isSafeInteger(cents)||cents>9999999999)return null;
-  return {items,duration,price:cents/100,priceMode:items.some(s=>s.price_mode==="from")?"from":"fixed",longService:items.some(s=>s.duration_minutes>=720)};
+  return {items,duration,price:cents/100,priceMode:items.some(s=>s.price_mode==="agreement")?"agreement":items.some(s=>s.price_mode==="from")?"from":"fixed",longService:items.some(s=>s.duration_minutes>=720)};
 }
 const zones=["Europe/Kaliningrad","Europe/Moscow","Europe/Samara","Asia/Yekaterinburg","Asia/Omsk","Asia/Novosibirsk","Asia/Krasnoyarsk","Asia/Irkutsk","Asia/Chita","Asia/Yakutsk","Asia/Vladivostok","Asia/Magadan","Asia/Sakhalin","Asia/Srednekolymsk","Asia/Kamchatka","Asia/Anadyr"];
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
