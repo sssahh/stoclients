@@ -40,6 +40,7 @@ sudo cp -a "$api" "$backup/api.conf"
 for f in owner-links create-booking legal-settings;do
  if sudo test -f "$stack/volumes/functions/$f/index.ts";then sudo cp -a "$stack/volumes/functions/$f/index.ts" "$backup/$f.ts";fi
 done
+if sudo test -f "$stack/volumes/functions/legal-settings/studio-legal.ts";then sudo cp -a "$stack/volumes/functions/legal-settings/studio-legal.ts" "$backup/studio-legal.ts";fi
 published=0
 rollback(){
  echo 'Legal install failed. Restoring previous functions and interface; existing records are unchanged.'
@@ -48,6 +49,7 @@ rollback(){
   if sudo test -f "$backup/$f.ts";then sudo cp "$backup/$f.ts" "$stack/volumes/functions/$f/index.ts" || true
   else sudo rm -f "$stack/volumes/functions/$f/index.ts" || true;fi
  done
+ if sudo test -f "$backup/studio-legal.ts";then sudo cp -a "$backup/studio-legal.ts" "$stack/volumes/functions/legal-settings/studio-legal.ts" || true;else sudo rm -f "$stack/volumes/functions/legal-settings/studio-legal.ts" || true;fi
  if [[ "$published" == 1 ]];then sudo cp -a "$backup/web/." "$web/" || true;fi
  dc restart functions || true
  sudo nginx -t && sudo systemctl reload nginx || true
@@ -58,6 +60,7 @@ for f in owner-links create-booking legal-settings;do
  sudo install -d "$stack/volumes/functions/$f"
  sudo install -m 644 "$bundle/$f.ts" "$stack/volumes/functions/$f/index.ts"
 done
+sudo install -m 644 "$repo/src/StudioLegal.ts" "$stack/volumes/functions/legal-settings/studio-legal.ts"
 dc restart functions
 python3 "$bundle/smoke.py"
 sudo cp "$tmp/api.conf" "$api"

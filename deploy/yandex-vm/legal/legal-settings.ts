@@ -1,13 +1,21 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import {z} from "https://esm.sh/zod@3.24.2";
+import {blankLegalTexts,buildStudioLegal,studioLegalIssues} from "./studio-legal.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:cors});
 const settings={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
+const studioTemplate=z.object({
+ mode:z.enum(["automatic","manual"]),retentionDays:z.string().trim().max(5),storage:z.string().trim().max(1200),
+ recipients:z.enum(["unconfirmed","none","other"]),recipientDetails:z.string().trim().max(1500),
+ crossBorder:z.enum(["unconfirmed","none","other"]),crossBorderDetails:z.string().trim().max(1200),
+ security:z.string().trim().max(1500),bookingRules:z.string().trim().max(2000),
+});
 const fields=z.object({
  entityType:z.enum(["ip","company","self-employed"]),
  name:z.string().trim().max(250),inn:z.string().trim().max(12),registration:z.string().trim().max(15),
  address:z.string().trim().max(400),email:z.string().trim().max(254),phone:z.string().trim().max(40),
  policy:z.string().trim().max(12000),consent:z.string().trim().max(10000),terms:z.string().trim().max(10000),
+ studioTemplate:studioTemplate.optional(),
 });
 const slugOK=(x:unknown):x is string=>typeof x==="string"&&/^[a-z0-9-]{2,40}$/.test(x);
 const digest=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,"0")).join("");
@@ -20,7 +28,9 @@ function incomplete(d:z.infer<typeof fields>,platform:boolean){
  }
  return "";
 }
-const publicRow=(r:any)=>r?.published&&r.version?{document:r.document,version:r.version,publishedAt:r.updated_at}:null;
+// Structured drafting answers remain owner-only. Public endpoints return just the legal text and identity.
+const publicDocument=(document:any)=>{const {studioTemplate:_,...visible}=document||{};return visible};
+const publicRow=(r:any)=>r?.published&&r.version?{document:publicDocument(r.document),version:r.version,publishedAt:r.updated_at}:null;
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
@@ -49,7 +59,7 @@ Deno.serve(async req=>{
   const archived=async(scope:string)=>{
     const {data,error}=await db.from("legal_document_versions").select("version,document,published_at").eq("scope",scope).order("published_at",{ascending:false}).limit(1).maybeSingle();
     if(error)throw Error("legal archive unavailable");
-    return data?{version:data.version,document:data.document,publishedAt:data.published_at}:null;
+    return data?{version:data.version,document:publicDocument(data.document),publishedAt:data.published_at}:null;
   };
   return reply({platform:currentPlatform||await archived("platform"),studio:tenant?(currentStudio||await archived(tenant.id)):null,platformReady:!!currentPlatform,ready:!!(tenant?.is_active&&currentStudio&&currentPlatform)});
  }
@@ -69,7 +79,18 @@ Deno.serve(async req=>{
  if(body.action!=="save")return reply({error:"Неизвестное действие."},400);
  const parsed=fields.safeParse(body.document);
  if(!parsed.success||typeof body.publish!=="boolean")return reply({error:"Проверьте заполнение полей и размер документов."},400);
- const document=parsed.data,publish=body.publish===true;
+ let document=parsed.data;const publish=body.publish===true;
+ if(!tenant&&document.studioTemplate)return reply({error:"Параметры автозаполнения доступны только студиям."},400);
+ if(tenant&&document.studioTemplate?.mode==="automatic"){
+   const issues=studioLegalIssues(document,document.studioTemplate,currentPlatform?.document);
+   const generated=buildStudioLegal(document,document.studioTemplate,currentPlatform?.document);
+   if(publish){
+    if(issues.length||!generated)return reply({error:"Для автозаполнения не хватает сведений: "+issues.join("; ")},400);
+    if(body.templatePlatformVersion!==currentPlatform?.version)return reply({error:"Реквизиты STOCLIENTS обновились. Обновите страницу и заново проверьте документы."},409);
+    if(document.policy!==generated.policy||document.consent!==generated.consent||document.terms!==generated.terms)return reply({error:"Тексты изменились. Обновите черновики и подтвердите их ещё раз."},409);
+   }
+   document={...document,...(generated||blankLegalTexts)};
+ }
  let version:string|null=null,platformVersion:string|null=null;
  if(publish){
    const validation=incomplete(document,!tenant);
