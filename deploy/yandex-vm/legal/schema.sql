@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.legal_configurations (
  CHECK ((scope='platform' AND tenant_id IS NULL) OR (tenant_id IS NOT NULL AND scope=tenant_id::text)),
  CHECK (NOT published OR version IS NOT NULL)
 );
+ALTER TABLE public.legal_configurations ADD COLUMN IF NOT EXISTS studio_defaults jsonb;
 CREATE TABLE IF NOT EXISTS public.owner_legal_consents (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,

@@ -9,8 +9,8 @@ import DemoStudio from './DemoStudio';
 import {catalogServices,pendingCatalog} from './ServiceCatalog';
 import {aggregatePriceMode,formatServicePrice,normalizePriceMode} from './Pricing';
 import type {PriceMode} from './Pricing';
-import {blankLegalTexts,buildStudioLegal,emptyStudioFacts,studioLegalIssues} from './StudioLegal';
-import type {LegalIdentityValues,LegalTexts,StudioLegalFacts} from './StudioLegal';
+import {blankLegalTexts,buildStudioLegal,emptyStudioFacts,studioLegalIssues,extractSharedStudioValues,mergeStudioDefaults,sharedStudioIssues} from './StudioLegal';
+import type {LegalIdentityValues,LegalTexts,StudioLegalFacts,SharedStudioValues,SharedStudioDefaults,RetentionMode} from './StudioLegal';
 import type {StaffPermission} from './StaffManager';
 import { fromZonedTime } from 'date-fns-tz';
 import { ArrowRight, CalendarBlank, CarProfile, CheckCircle, Clock, MapPin, Phone, Sparkle, Wrench, SignOut, House, Gear, Images, Wallet, UsersThree, Plus, Trash, PencilSimple, X, TelegramLogo, WhatsappLogo, InstagramLogo, Link as LinkIcon } from '@phosphor-icons/react';
@@ -121,11 +121,41 @@ function legalDrafts(d:LegalForm,platform:boolean,provider?:LegalForm):Pick<Lega
  terms:platform?['Поставщик программы: '+identity+'. STOCLIENTS предоставляет программное обеспечение для ведения записи. Исполнителями услуг для автомобилей являются студии.','[УКАЖИТЕ РЕАЛЬНЫЕ УСЛОВИЯ ДОГОВОРА С КАЖДОЙ СТУДИЕЙ: ПРЕДМЕТ, ТАРИФ, СРОК, ПОРЯДОК ПОДДЕРЖКИ, ПРЕКРАЩЕНИЯ И ОТВЕТСТВЕННОСТЬ].','Обработка клиентских данных по поручению студии оформляется отдельным договором или приложением с установленными законом условиями. Контакт: '+contact+'.'].join('\n\n'):['Исполнитель: '+identity+'. STOCLIENTS предоставляет техническую возможность отправить заявку.','Запись: клиент выбирает услуги, дату и время и направляет заявку. Окончательное подтверждение и условия оказания услуг согласуются с исполнителем. Стоимость услуг с пометкой «от» является предварительной. Онлайн-оплата не производится.','[УКАЖИТЕ ФАКТИЧЕСКИЙ ПОРЯДОК ПОДТВЕРЖДЕНИЯ, ИЗМЕНЕНИЯ, ОТМЕНЫ ЗАПИСИ, ОПЛАТЫ В СТУДИИ, ГАРАНТИЙ И РАССМОТРЕНИЯ ПРЕТЕНЗИЙ]. Указанные условия не отменяют права потребителя, предоставленные законом.','Связь с исполнителем: '+contact+'.'].join('\n\n')
  };
 }
+function RetentionFields({mode,days,onMode,onDays}:{mode:RetentionMode;days:string;onMode:(v:RetentionMode)=>void;onDays:(v:string)=>void}){
+ return <><label>Порядок хранения записей<select value={mode} onChange={e=>onMode(e.target.value as RetentionMode)}><option value="whileStudioActive">Пока работает студия и сохраняется законная цель</option><option value="afterBooking">До выполнения или отмены записи и установленный срок после</option></select></label>
+ <label>{mode==='whileStudioActive'?'Предельный срок уничтожения после удаления студии, дней':'Срок хранения после выполнения или отмены записи, дней'}<input type="number" min="1" max={mode==='whileStudioActive'?30:36500} step="1" value={days} onChange={e=>onDays(e.target.value)}/><small>Пока автоматическое удаление записей не реализовано. Уничтожение при прекращении законной цели должно происходить раньше; необходимо соблюдать сроки закона, в том числе для резервных копий.</small></label></>;
+}
+function SharedLegalDefaultsEditor(){
+ const query=useQuery({queryKey:['studio-defaults-editor'],queryFn:()=>legalCall({action:'get'}),enabled:!!db,refetchOnWindowFocus:false});
+ const [draft,setDraft]=useState<SharedStudioValues>(()=>extractSharedStudioValues('')),[reviewed,setReviewed]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const published=query.data?.platform as PublishedLegal|null|undefined;
+ const saved=query.data?.studioDefaults as SharedStudioDefaults|null|undefined;
+ const ready=!!published&&saved?.platformVersion===published.version;
+ useEffect(()=>{if(query.data){setDraft(saved||extractSharedStudioValues(published?.document.policy||''));setReviewed(false)}},[query.data]);
+ const update=<K extends keyof SharedStudioValues>(key:K,value:SharedStudioValues[K])=>{setDraft(d=>({...d,[key]:value}));setReviewed(false)};
+ async function save(){
+  if(!published||!reviewed||sharedStudioIssues(draft).length||busy)return;
+  setBusy(true);setNotice('');
+  try{await legalCall({action:'save-studio-defaults',defaults:draft,platformVersion:published.version,reviewed:true});await query.refetch();setNotice('Общие сведения сохранены. Новые черновики студий будут заполнены автоматически.')}catch(e:any){setNotice(e.message||'Ошибка сохранения')}finally{setBusy(false)}
+ }
+ return <div className="legal-auto-section stack"><h3>Общие сведения для документов студий</h3>
+ <p className="muted">Укажите один раз. После подтверждения эти сведения автоматически подставляются в пустые поля черновиков студий. Опубликованные документы не меняются.</p>
+ {query.isLoading?<p>Загрузка общих сведений…</p>:query.isError?<p className="error">Не удалось загрузить общие сведения.</p>:!published?<p className="notice">Сначала опубликуйте документы ИП STOCLIENTS.</p>:<>
+ <div className="notice">{ready?'Общие сведения подтверждены для актуальной редакции.':saved?'Политика STOCLIENTS изменилась. Проверьте и подтвердите общие сведения заново.':'Проверьте предложенные общие сведения перед сохранением.'}</div>
+ <button type="button" className="secondary" onClick={()=>{const extracted=extractSharedStudioValues(published.document.policy);if((draft.storage||draft.security)&&!window.confirm('Подставить найденные сведения из опубликованной политики?'))return;setDraft(d=>({...d,storage:extracted.storage||d.storage,security:extracted.security||d.security}));setReviewed(false);setNotice(extracted.storage&&extracted.security?'Сведения найдены. Проверьте, что они применимы к клиентским записям.':'Не все сведения удалось однозначно извлечь. Уточните их вручную.')}}>Подставить из опубликованной политики</button>
+ <RetentionFields mode={draft.retentionMode} days={draft.retentionDays} onMode={v=>update('retentionMode',v)} onDays={v=>update('retentionDays',v)}/>
+ <label>Расположение баз, резервных копий и выгрузок<textarea rows={4} maxLength={1200} value={draft.storage} onChange={e=>update('storage',e.target.value)}/></label>
+ <label>Фактические меры защиты и порядок удаления данных<textarea rows={4} maxLength={1500} value={draft.security} onChange={e=>update('security',e.target.value)}/></label>
+ <small>Подтвердите только общие фактически выполняемые меры, включая размещение и порядок уничтожения резервных копий. Студии обязаны дополнить сведения о собственных копиях и мерах. Срок аккаунтов сотрудников не переносится на записи клиентов.</small>
+ <label className="legal-check"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/><span>Проверил применимость к клиентским записям, законность срока, фактическое размещение и порядок удаления; обеспечу его соблюдение.</span></label>
+ <button type="button" className="primary" disabled={!reviewed||!!sharedStudioIssues(draft).length||busy} onClick={save}>{busy?'Сохраняем…':'Сохранить общие сведения'}</button>
+ </>}{notice&&<p className="notice">{notice}</p>}</div>;
+}
 function LegalEditor({slug,studioContact}:{slug?:string;studioContact?:{address?:unknown;phone?:unknown}}){
  const qc=useQueryClient(),platform=!slug;
  const query=useQuery({queryKey:['legal-editor',slug||'platform'],queryFn:()=>legalCall({action:'get',...(slug?{tenantSlug:slug}:{})}),enabled:!!db,refetchOnWindowFocus:false});
  const [draft,setDraft]=useState<LegalForm>(emptyLegal),[reviewed,setReviewed]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
- useEffect(()=>{if(query.data){const existing=query.data.configuration?.document as LegalForm|undefined;setDraft({...emptyLegal,...(!platform&&!existing?{studioTemplate:emptyStudioFacts(),phone:typeof studioContact?.phone==='string'?studioContact.phone.slice(0,40):''}:{}),...existing});setReviewed(false)}},[query.data,platform]);
+ useEffect(()=>{if(query.data){const existing=query.data.configuration?.document as LegalForm|undefined;const next={...emptyLegal,...(!platform&&!existing?{studioTemplate:emptyStudioFacts(),phone:typeof studioContact?.phone==='string'?studioContact.phone.slice(0,40):''}:{}),...existing};if(!platform&&!query.data.configuration?.published&&next.studioTemplate?.mode==='automatic')next.studioTemplate=mergeStudioDefaults(next.studioTemplate,query.data.studioDefaults);setDraft(next);setReviewed(false)}},[query.data,platform]);
  const automatic=!platform&&draft.studioTemplate?.mode==='automatic';
  const facts=draft.studioTemplate||emptyStudioFacts();
  const provider=query.data?.platform?.document as LegalForm|undefined;
@@ -133,7 +163,7 @@ function LegalEditor({slug,studioContact}:{slug?:string;studioContact?:{address?
  const generated=automatic?buildStudioLegal(draft,facts,provider):null;
  const update=(k:LegalStringKey,v:string)=>{setDraft(d=>({...d,[k]:v}));setReviewed(false)};
  const updateFact=<K extends keyof StudioLegalFacts>(key:K,value:StudioLegalFacts[K])=>{setDraft(d=>({...d,studioTemplate:{...(d.studioTemplate||emptyStudioFacts()),[key]:value}}));setReviewed(false)};
- const startAutomatic=()=>{if((draft.policy||draft.consent||draft.terms)&&!window.confirm('Перейти к автозаполнению черновиков? Опубликованные документы останутся прежними до сохранения или публикации.'))return;setDraft(d=>({...d,studioTemplate:{...(d.studioTemplate||emptyStudioFacts()),mode:'automatic'}}));setReviewed(false);setNotice('')};
+ const startAutomatic=()=>{if((draft.policy||draft.consent||draft.terms)&&!window.confirm('Перейти к автозаполнению черновиков? Опубликованные документы останутся прежними до сохранения или публикации.'))return;setDraft(d=>({...d,studioTemplate:mergeStudioDefaults({...d.studioTemplate||emptyStudioFacts(),mode:'automatic'},query.data?.studioDefaults)}));setReviewed(false);setNotice('')};
  const startManual=()=>{setDraft(d=>({...d,...(generated||{}),studioTemplate:{...(d.studioTemplate||emptyStudioFacts()),mode:'manual'}}));setReviewed(false);setNotice('')};
  const copyPublicContacts=()=>{if((draft.address||draft.phone)&&!window.confirm('Подставить адрес и телефон с публичной страницы? Проверьте, что они подходят для юридических обращений.'))return;setDraft(d=>({...d,address:typeof studioContact?.address==='string'&&studioContact.address.trim()?studioContact.address.slice(0,400):d.address,phone:typeof studioContact?.phone==='string'&&studioContact.phone.trim()?studioContact.phone.slice(0,40):d.phone}));setReviewed(false)};
  async function save(publish:boolean){
@@ -142,7 +172,7 @@ function LegalEditor({slug,studioContact}:{slug?:string;studioContact?:{address?
   try{
    await legalCall({action:'save',...(slug?{tenantSlug:slug}:{}),document,publish,reviewed,...(automatic?{templatePlatformVersion:query.data?.platform?.version}:{})});
    setNotice(publish?'Документы опубликованы.':'Черновик сохранён. Новые записи до публикации не принимаются.');
-   await Promise.all([query.refetch(),qc.invalidateQueries({queryKey:['public-legal']})]);
+   await Promise.all([query.refetch(),qc.invalidateQueries({queryKey:['public-legal']}),...(platform?[qc.invalidateQueries({queryKey:['studio-defaults-editor']})]:[])]);
   }catch(e:any){setNotice(e.message||'Не удалось сохранить документы.')}finally{setBusy(false)}
  }
  if(query.isLoading)return <div className="panel">Загрузка юридических настроек…</div>;
@@ -159,7 +189,8 @@ function LegalEditor({slug,studioContact}:{slug?:string;studioContact?:{address?
  {automatic?<>
  <div className="legal-auto-section stack"><div><h3>Условия обработки данных</h3><p className="muted">Только записи через STOCLIENTS. Укажите сведения, которые соответствуют реальной работе вашей студии.</p></div>
  {provider&&<div className="legal-provider"><b>Поставщик программы подставляется автоматически</b><span>{provider.name} · ИНН {provider.inn}</span></div>}
- <label>Срок хранения после выполнения или отмены записи, дней<input type="number" min="1" max="36500" step="1" placeholder="Укажите фактический срок" value={facts.retentionDays} onChange={e=>updateFact('retentionDays',e.target.value)}/><small>Сервис не удаляет записи автоматически. Укажите срок, который можете соблюдать, включая удаление данных у обработчиков и из резервных копий.</small></label>
+ {query.data?.studioDefaults&&<div className="legal-provider"><b>Общие сведения STOCLIENTS доступны</b><small>Проверьте подставленные данные и дополните их сведениями о своей студии. Собственные выгрузки и меры защиты учитываются отдельно.</small><button type="button" className="secondary" onClick={()=>{setDraft(d=>({...d,studioTemplate:mergeStudioDefaults(d.studioTemplate||emptyStudioFacts(),query.data.studioDefaults)}));setReviewed(false)}}>Заполнить пустые поля из общих сведений</button></div>}
+ <RetentionFields mode={facts.retentionMode||'afterBooking'} days={facts.retentionDays} onMode={v=>updateFact('retentionMode',v)} onDays={v=>updateFact('retentionDays',v)}/>
  <label>Расположение баз, резервных копий и выгрузок<textarea rows={3} maxLength={1200} value={facts.storage} onChange={e=>updateFact('storage',e.target.value)} placeholder="Укажите подтверждённое размещение базы STOCLIENTS и фактическое хранение резервных копий и выгрузок."/><small>Если храните дополнительные копии, укажите, где они находятся.</small></label>
  <label>Дополнительные получатели данных<select value={facts.recipients} onChange={e=>{updateFact('recipients',e.target.value as StudioLegalFacts['recipients']);if(e.target.value!=='other')updateFact('recipientDetails','')}}><option value="unconfirmed">Выберите фактический вариант</option><option value="none">Нет иных получателей кроме STOCLIENTS и его обработчиков по договору</option><option value="other">Есть дополнительные получатели</option></select></label>
  {facts.recipients==='other'&&<label>Лица, реквизиты, роли и действия<textarea maxLength={1500} rows={3} value={facts.recipientDetails} onChange={e=>updateFact('recipientDetails',e.target.value)} placeholder="Название, адрес, какие данные и для каких действий передаются"/></label>}
@@ -179,6 +210,7 @@ function LegalEditor({slug,studioContact}:{slug?:string;studioContact?:{address?
  <label className="legal-check"><input type="checkbox" checked={reviewed} disabled={automatic&&!generated} onChange={e=>setReviewed(e.target.checked)}/><span>Документы проверены, сведения достоверны, необходимые основания обработки, договоры поручения, уведомления и организационные меры оформлены. Я подтверждаю публикацию.</span></label>
  <div className="row-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>{if(query.data?.configuration?.published&&!window.confirm('Сохранить черновик и остановить приём новых записей до повторной публикации?'))return;void save(false)}}>Сохранить черновик</button><button type="button" className="primary" disabled={busy||!reviewed||(!platform&&!provider)||(automatic&&!generated)} onClick={()=>save(true)}>{busy?'Сохраняем…':'Опубликовать проверенные документы'}</button></div>
  {notice&&<p className="notice">{notice}</p>}
+ {platform&&<SharedLegalDefaultsEditor/>}
  </section>
 }
 const safeMedia=(value:unknown)=>{if(typeof value!=='string'||!value)return '';try{const u=new URL(value,location.origin),apiOrigin=new URL(url||location.origin).origin;if(u.username||u.password)return '';if(u.origin===location.origin&&['/icon.svg','/demo/vag-service.webp'].includes(u.pathname))return u.href;if((u.origin===location.origin||u.origin===apiOrigin)&&u.pathname.startsWith('/storage/v1/object/public/studio-media/'))return new URL(u.pathname+u.search,apiOrigin).href;return ''}catch{return ''}};

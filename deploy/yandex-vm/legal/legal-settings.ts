@@ -1,15 +1,16 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import {z} from "https://esm.sh/zod@3.24.2";
-import {blankLegalTexts,buildStudioLegal,studioLegalIssues} from "./studio-legal.ts";
+import {blankLegalTexts,buildStudioLegal,studioLegalIssues,sharedStudioIssues} from "./studio-legal.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:cors});
 const settings={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
 const studioTemplate=z.object({
- mode:z.enum(["automatic","manual"]),retentionDays:z.string().trim().max(5),storage:z.string().trim().max(1200),
+ mode:z.enum(["automatic","manual"]),retentionMode:z.enum(["afterBooking","whileStudioActive"]).optional(),retentionDays:z.string().trim().max(5),storage:z.string().trim().max(1200),
  recipients:z.enum(["unconfirmed","none","other"]),recipientDetails:z.string().trim().max(1500),
  crossBorder:z.enum(["unconfirmed","none","other"]),crossBorderDetails:z.string().trim().max(1200),
  security:z.string().trim().max(1500),bookingRules:z.string().trim().max(2000),
 });
+const sharedValues=z.object({retentionMode:z.enum(["afterBooking","whileStudioActive"]),retentionDays:z.string().trim().max(5),storage:z.string().trim().max(1200),security:z.string().trim().max(1500)});
 const fields=z.object({
  entityType:z.enum(["ip","company","self-employed"]),
  name:z.string().trim().max(250),inn:z.string().trim().max(12),registration:z.string().trim().max(15),
@@ -75,7 +76,19 @@ Deno.serve(async req=>{
   if(a.error||!a.data)return reply({error:"Нет прав суперадминистратора."},403);
  }
  const scope=tenant?.id||"platform",row=tenant?studio:platform;
- if(body.action==="get")return reply({configuration:row?{document:row.document,published:!!(tenant?currentStudio:currentPlatform),version:row.version}:null,platform:currentPlatform});
+ const defaults=platform?.studio_defaults;
+ if(body.action==="get")return reply({studioDefaults:!tenant?defaults||null:defaults?.platformVersion===currentPlatform?.version&&currentPlatform?defaults:null,configuration:row?{document:row.document,published:!!(tenant?currentStudio:currentPlatform),version:row.version}:null,platform:currentPlatform});
+ if(body.action==="save-studio-defaults"){
+   if(tenant)return reply({error:"Только суперадминистратор может изменять общие сведения."},403);
+   if(!currentPlatform||body.platformVersion!==currentPlatform.version)return reply({error:"Сначала опубликуйте актуальные документы STOCLIENTS и обновите страницу."},409);
+   const parsed=sharedValues.safeParse(body.defaults);
+   if(!parsed.success||body.reviewed!==true||sharedStudioIssues(parsed.data).length)return reply({error:"Проверьте и подтвердите все общие сведения."},400);
+   const value={...parsed.data,platformVersion:currentPlatform.version};
+   const {data,error}=await db.from("legal_configurations").update({studio_defaults:value}).eq("scope","platform").eq("version",currentPlatform.version).eq("published",true).select("scope").maybeSingle();
+   if(error)return reply({error:"Не удалось сохранить общие сведения."},500);
+   if(!data)return reply({error:"Документы STOCLIENTS изменились, обновите страницу."},409);
+   return reply({ok:true});
+ }
  if(body.action!=="save")return reply({error:"Неизвестное действие."},400);
  const parsed=fields.safeParse(body.document);
  if(!parsed.success||typeof body.publish!=="boolean")return reply({error:"Проверьте заполнение полей и размер документов."},400);
